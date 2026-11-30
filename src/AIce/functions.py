@@ -181,20 +181,20 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
         
         if log1p==True:
             #log1p Normalization
-            buoynorm=np.log1p(buoynorm)
+            buoynormed=np.log1p(buoynorm)
             print('Buoynorm normalized by log1p')
         
         elif log1p==False:
             #z-score normalization
             means['buoynorm']=buoynorm.mean()
             stds['buoynorm']=buoynorm.std()
-            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            buoynormed=(buoynorm-buoynorm.mean())/buoynorm.std()
             print('Buoynorm normalized by z-score')
 
         # Creating the target
         if model_norm_angle==True:
             print('Building the target in form [norm,cos,sin] ')
-            norm=buoynorm.to_frame(name='buoynorm')
+            norm=buoynormed.to_frame(name='buoynorm')
             cos=np.cos(angles_signed).to_frame(name='cos_angle')
             sin=np.sin(angles_signed).to_frame(name='sin_angle')
             targeted=pd.concat([norm,cos,sin],axis=1)
@@ -593,11 +593,12 @@ def redim(datapd,means,stds,maxes, log1p=True):
     for label in datapd.columns:
         if label in means.keys():
             datapd[label]=datapd[label]*stds[label]+means[label]
+            print(label, 'Mean: ', means[label], 'Stds: ', stds[label])
             print(label, 'has been z-scored')
         if label in maxes.keys():
             datapd[label]*=maxes[label]
             print(label, 'has been multiplide by its max')
         if label =='buoynorm':
             datapd[label]=np.expm1(datapd[label])
-
+            print('buoynorm has been expm1')
     return datapd
