@@ -29,8 +29,8 @@ print(means,stds)
 device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
 
 # Hyperparameters
-lr=1e-3
-n_epoch=200
+lr=5e-4
+n_epoch=1000
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
@@ -170,7 +170,7 @@ for i in range(n_epoch):
     ax.plot(xepoch,losses['cos'][i],'b-', alpha=.3)
     ax.plot(xepoch,losses['sin'][i],'g-', alpha=.3)
 
-ax.vlines(x_line,ymin=0,ymax = max_plot, linestyles= 'dashed', colors='cornflowerblue',alpha=.5, label='Epoch Starts')
+# ax.vlines(x_line,ymin=0,ymax = max_plot, linestyles= 'dashed', colors='cornflowerblue',alpha=.5, label='Epoch Starts')
 
 ax.legend()
 
