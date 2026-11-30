@@ -316,6 +316,8 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
 
     # D2C
     if 'd2cwind' in inputlist:
+        d2cwind= ds.pop('d2cwind')
+        ds['d2cwind']=d2cwind
         if ds['d2cwind'].isna().any()==True:
             unbounded = ds['d2cwind'].isna()
             ds['d2cwind_unbounded'] = unbounded.astype(float)
