@@ -11,7 +11,7 @@ from tqdm.auto import tqdm
 from time import strftime
 
 from AIce.functions import torchRMSE,trainloader,redim,getRMSE,testloader
-from  AIce.models import NNforNormsandAngles
+from  AIce.models import SUPERNNforNormsandAngles
 
 
 filename='../data/TrainsetD2C.csv'
@@ -42,10 +42,10 @@ print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
 input_type='Res_and_D2C'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'SUPERNorms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='3. November'
 
-mlp256=NNforNormsandAngles(len(labels[1])).to(device) # Model
+mlp256=SUPERNNforNormsandAngles(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
 
 
