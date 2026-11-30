@@ -1,3 +1,0 @@
-Model: NNforNormsandAngles (on gpu)
-Weights: Norms_and_Angles_Inputs_Basic_20E_0.001lr_30-11h_33m_05s.pt
-Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas']
