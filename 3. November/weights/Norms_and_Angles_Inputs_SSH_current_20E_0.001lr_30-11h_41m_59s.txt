@@ -1,0 +1,3 @@
+Model: NNforNormsandAngles (on gpu)
+Weights: Norms_and_Angles_Inputs_SSH_current_20E_0.001lr_30-11h_41m_59s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'ssh_uw', 'ssh_vw']
