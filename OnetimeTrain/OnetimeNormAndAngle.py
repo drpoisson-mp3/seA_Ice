@@ -16,7 +16,7 @@ from  AIce.models import NNforNormsandAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas']#,'res_uw','res_vw']
 target='norm_and_angle'
 
 datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
@@ -38,7 +38,7 @@ print(labels)
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res_and_D2C'
+input_type='Basic'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
