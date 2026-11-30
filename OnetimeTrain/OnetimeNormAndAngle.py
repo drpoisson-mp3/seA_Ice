@@ -30,7 +30,7 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 
 # Hyperparameters
 lr=10e-4
-n_epoch=1000
+n_epoch=20
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
