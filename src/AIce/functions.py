@@ -590,12 +590,12 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
 def redim(datapd,means,stds,maxes, log1p=True):
     """Redimensionalize the data, there could still be some mistakes
     DOES NOT INCLUDE THE WINDNORM BY LOG1P"""
-    for i in datapd.columns:
-        if i in means.keys():
-            datapd[i]=datapd[i]*stds[i]+means[i]
-        if i in maxes.keys():
-            datapd[i]*=maxes[i]
-        if i =='buoynorm':
-            datapd[i]=np.expm1(datapd[i])
+    for label in datapd.columns:
+        if label in means.keys():
+            datapd[label]=datapd[label]*stds[label]+means[label]
+        if label in maxes.keys():
+            datapd[label]*=maxes[label]
+        if label =='buoynorm':
+            datapd[label]=np.expm1(datapd[label])
 
     return datapd
