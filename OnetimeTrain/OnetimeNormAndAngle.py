@@ -16,7 +16,7 @@ from  AIce.models import NNforNormsandAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw''d2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw','d2cwind']
 target='norm_and_angle'
 
 datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
@@ -29,7 +29,7 @@ print(means,stds)
 device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
 
 # Hyperparameters
-lr=5e-4
+lr=10e-4
 n_epoch=1000
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
@@ -178,7 +178,7 @@ ax.set_ylim([0,max_plot])
 
 ax.set_ylabel('Loss, non-dimensional')
 
-ax.set_xlim([-5, n_epoch*per_epoch_len])
+ax.set_xlim([-50, n_epoch*per_epoch_len])
 ax.set_xlabel('Epoch')
 
 plt.savefig(f'..//{month}//outputs//training//loss_for_{saving_name}.png')
