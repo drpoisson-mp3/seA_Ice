@@ -242,23 +242,6 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
         print('x/y (x_EASE, y_EASE) normalized by maximum')
 
     
-    # D2C
-    if 'd2cwind' in inputlist:
-        if ds['d2cwind'].isna().any()==True:
-            unbounded = ds['d2cwind'].isna()
-            ds['d2cwind_unbounded'] = unbounded.astype(float)
-            ds['d2cwind'] = ds['d2cwind'].fillna(ds['d2cwind'].mean())       # I feel like most go over but would hit the coast sometime soon since they are in the fram strait pointing toward Norway?
-
-            if 'd2c_unbounded' not in inputlist:
-                    inputlist.append('d2cwind_unbounded') 
-                    print('Unbounded d2cwind added to the inputlist')
-
-
-        maxes['d2cwind'] = ds['d2cwind'].max()          # max over finite values only
-        ds['d2cwind'] = ds['d2cwind'] / maxes['d2cwind']
-        print('d2cwind normalized by maxes')
-
-
     
     # WIND
     #norm
@@ -330,6 +313,22 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
             ds[label]=(ds[label]-ds[label].mean())/ds[label].std()
 
         print('Residual-Currents loaded as components, normalized by z-score')
+
+    # D2C
+    if 'd2cwind' in inputlist:
+        if ds['d2cwind'].isna().any()==True:
+            unbounded = ds['d2cwind'].isna()
+            ds['d2cwind_unbounded'] = unbounded.astype(float)
+            ds['d2cwind'] = ds['d2cwind'].fillna(ds['d2cwind'].mean())       # I feel like most go over but would hit the coast sometime soon since they are in the fram strait pointing toward Norway?
+
+            if 'd2c_unbounded' not in inputlist:
+                    inputlist.append('d2cwind_unbounded') 
+                    print('Unbounded d2cwind added to the inputlist')
+
+
+        maxes['d2cwind'] = ds['d2cwind'].max()          # max over finite values only
+        ds['d2cwind'] = ds['d2cwind'] / maxes['d2cwind']
+        print('d2cwind normalized by maxes')
 
 
     #Nothing to do with 'sic_CDR', 'h_piomas'
