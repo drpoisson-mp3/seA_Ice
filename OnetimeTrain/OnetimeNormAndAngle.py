@@ -30,7 +30,7 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 
 # Hyperparameters
 lr=10e-4
-n_epoch=200
+n_epoch=1000
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
@@ -126,7 +126,12 @@ for epoch in (epoch_bar):
         epoch_loss['norm'].append(normloss.item())
         epoch_loss['cos'].append(cosloss.item())
         epoch_loss['sin'].append(sinloss.item())
-
+        if epoch == 0 and i == 0:
+            print('Target norm statistics:')
+            print(target_norm.min().item(),
+                target_norm.mean().item(),
+                target_norm.max().item())
+        
         # NEW: running average of each loss over the batches seen so far this epoch
         batch_bar.set_postfix({k: f'{np.mean(v):.4f}' for k, v in epoch_loss.items()})
     batch_bar.close()
