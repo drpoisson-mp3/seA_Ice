@@ -9,7 +9,7 @@ import pandas as pd
 import cartopy.crs as ccrs
 
 def PredAgainstTarget(target,pred,colorer,cmap='viridis',title='Predictions in Terms of Observations',
-                      save=False, savepath='', lim=[]):
+                      save=False, savepath='', lim=[],s=.1):
     """target,pred,colorer, are supposed to be arrays
     plots values of the target agaisnt the prediction colored by some scalar."""
     minn=np.min([np.min(pred),np.min(target)])
@@ -26,8 +26,10 @@ def PredAgainstTarget(target,pred,colorer,cmap='viridis',title='Predictions in T
         plt.xlim(lim)
         plt.ylim(lim)
 
-    plt.scatter(target,pred,c=colorer,cmap=cmap, norm=norm, alpha=1)
+    plt.scatter(target,pred,c=colorer,cmap=cmap, norm=norm, alpha=1,s=s)
     plt.plot(np.linspace(minn,maxx),np.linspace(minn,maxx),'k')
+    plt.axhline(0,color='k')
+    plt.axvline(0,color='k')
     plt.colorbar(label=f'{colorer.name}')
     if save==True:
         plt.savefig(savepath)
