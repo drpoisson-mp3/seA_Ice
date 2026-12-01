@@ -229,17 +229,6 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
         maxes['bath']=max_bath
         print('Bathymetry (bath) normalized by maximum')
     
-    #x/y_ease
-    if 'x_EASE' in inputlist:
-        # simply divide by max normalization
-        max_x=np.max(np.abs(ds['x_EASE']))
-        max_y =np.max(np.abs(ds['y_EASE']))
-        maxes['x_EASE']= max_x
-        maxes['y_EASE']= max_y
-
-        ds['x_EASE']=ds['x_EASE']/max_x
-        ds['y_EASE']=ds['y_EASE']/max_y
-        print('x/y (x_EASE, y_EASE) normalized by maximum')
 
     
     
@@ -332,6 +321,17 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
         ds['d2cwind'] = ds['d2cwind'] / maxes['d2cwind']
         print('d2cwind normalized by maxes')
 
+    #x/y_ease
+    if 'x_EASE' in inputlist:
+        # simply divide by max normalization
+        max_x=np.max(np.abs(ds['x_EASE']))
+        max_y =np.max(np.abs(ds['y_EASE']))
+        maxes['x_EASE']= max_x
+        maxes['y_EASE']= max_y
+
+        ds['x_EASE']=ds['x_EASE']/max_x
+        ds['y_EASE']=ds['y_EASE']/max_y
+        print('x/y (x_EASE, y_EASE) normalized by maximum')
 
     #Nothing to do with 'sic_CDR', 'h_piomas'
 
