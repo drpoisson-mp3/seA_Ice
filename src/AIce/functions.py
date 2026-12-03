@@ -356,7 +356,8 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
 
 def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, mean_d2cwind=-1,
                trainingset_loaded=True, training_file='', log1p=True, static_threshold=1e-3, 
-               log1pwind=False, shuffle=True, dotcross =False, no_static=True):
+               log1pwind=False, shuffle=True, dotcross =False, no_static=True,
+               model_norm_angle=False):
     """For easy outputs: datapd,dataset,dataloader,means,stds,maxes,labels \n
     Function returning a test data (pd.dframe), dataset, dataloader (using bs or if bs==0-> bs=len(testset)
     based on the filename containing
@@ -496,10 +497,61 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
             print('dot and cross product of the wind kept in the pd.dataframe')
         
 
+    if 'norm_and_angle'==target:
+        #ANGLE
+        epsilon=1e-10
+        
+        dot = ds['u_ERA5']*ds['u_buoy'] + ds['v_ERA5']*ds['v_buoy']
+        cross = ds['u_ERA5']*ds['v_buoy'] - ds['v_ERA5']*ds['u_buoy']
+
+        angles_signed = (np.arctan2(cross, dot))
+
+        if no_static == True:
+            angles_signed = angles_signed.loc[ds['u_buoy']!=0].loc[ds['v_buoy']!=0]
+            ds=ds.loc[ds['u_buoy']!=0].loc[ds['v_buoy']!=0]
+            print('static cases removed for training')
+        else:
+            print('static cases kept for training')
+
+        if dotcross==True:
+            ds['dot']=dot
+            ds['cross']=cross
+            inputlist.append('cross')
+            inputlist.append('dot')
+            print('dot and cross product of the wind kept in the pd.dataframe')
+        print('allright angles')
+
+        #NORM
+        buoynorm=np.sqrt(ds['u_buoy']**2+ds['v_buoy']**2)
+        
+        if log1p==True:
+            #log1p Normalization
+            buoynormed=np.log1p(buoynorm)
+            print('Buoynorm normalized by log1p')
+        
+        elif log1p==False:
+            #z-score normalization
+            means['buoynorm']=buoynorm.mean()
+            stds['buoynorm']=buoynorm.std()
+            buoynormed=(buoynorm-buoynorm.mean())/buoynorm.std()
+            print('Buoynorm normalized by z-score')
+
+        # Creating the target
+        if model_norm_angle==True:
+            print('Building the target in form [norm,cos,sin] ')
+            norm=buoynormed.to_frame(name='buoynorm')
+            cos=np.cos(angles_signed).to_frame(name='cos_angle')
+            sin=np.sin(angles_signed).to_frame(name='sin_angle')
+            targeted=pd.concat([norm,cos,sin],axis=1)
+        else:
+            print('wdym boolean is not True or False')
+
     else:
         print('Please specify a valid target ( buoynorm, u/v, static, angle)')
         print(targettensor)
-    
+
+
+    ##### INPUTS ###################################################################################
     #time of the year
     if 'sin' in inputlist:
         if 'sin' not in ds.columns:
@@ -517,16 +569,6 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
 
         ds['bath']=ds['bath']/maxes['bath']
         print('Bathymetry (bath) normalized by maximum')
-
-    #x/y_ease
-    if 'x_EASE' in inputlist:
-        # simply divide by max normalization
-        max_x=np.max(np.abs(ds['x_EASE']))
-        max_y =np.max(np.abs(ds['y_EASE']))
-
-        ds['x_EASE']=ds['x_EASE']/maxes['x_EASE']
-        ds['y_EASE']=ds['y_EASE']/maxes['y_EASE']
-        print('x/y (x_EASE, y_EASE) normalized by maximum')
 
     # WIND
     #norm
@@ -555,21 +597,67 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
             ds[label]=(ds[label]-means[label])/stds[label]
         print('Wind components (u/v_ERA5) normalized by z-score')
 
+    if 'ssh_uw' in inputlist:
+        currents = xr.open_dataset('../data/current/ssh_currents.nc')
+        uvw=['ssh_uw','ssh_vw']
+
+        uw=currents['ssh_uw'].values
+        vw=currents['ssh_vw'].values
+
+        ds['ssh_uw']=uw[ds['y_EASE'].astype(int),ds['x_EASE'].astype(int)]
+        ds['ssh_vw']=vw[ds['y_EASE'].astype(int),ds['x_EASE'].astype(int)]
+
+        if ds['ssh_uw'].isna().any()==True or ds['ssh_vw'].isna().any()==True:
+            n_before = len(ds)
+            
+            mask = ds[['ssh_uw', 'ssh_vw']].notna().all(axis=1)   # True where both are valid
+
+            ds      = ds[mask].reset_index(drop=True)
+            targeted = targeted[mask.values].reset_index(drop=True) 
+            print(f'Removed {n_before - len(ds)} rows ({100*(n_before-len(ds))/n_before:.1f}%)')
+
+        for label in uvw:
+            ds[label]=(ds[label]-ds[label].mean())/ds[label].std()
+
+        print('SSH-Currents loaded as components, normalized by z-score')
+
+    if 'res_uw' in inputlist:
+        currents = xr.open_dataset('../data/current/res_currents.nc')
+    
+        uw=currents['res_uw'].values
+        vw=currents['res_vw'].values
+        ds['res_uw']=uw[ds['y_EASE'].astype(int),ds['x_EASE'].astype(int)]
+        ds['res_vw']=vw[ds['y_EASE'].astype(int),ds['x_EASE'].astype(int)]
+        uvw=['res_uw','res_vw']
+        for label in uvw:
+            ds[label]=(ds[label]-ds[label].mean())/ds[label].std()
+
+        print('Residual-Currents loaded as components, normalized by z-score')
+
     # D2C
     if 'd2cwind' in inputlist:
+        d2cwind= ds.pop('d2cwind')
+        ds['d2cwind']=d2cwind
         if ds['d2cwind'].isna().any()==True:
             unbounded = ds['d2cwind'].isna()
             ds['d2cwind_unbounded'] = unbounded.astype(float)
-            ds['d2cwind'] = ds['d2cwind'].fillna(mean_d2cwind)       # I feel like most go over but would hit the coast sometime soon since they are in the fram strait pointing toward Norway?
+            ds['d2cwind'] = ds['d2cwind'].fillna(ds['d2cwind'].mean())       # I feel like most go over but would hit the coast sometime soon since they are in the fram strait pointing toward Norway?
 
             if 'd2c_unbounded' not in inputlist:
                     inputlist.append('d2cwind_unbounded') 
                     print('Unbounded d2cwind added to the inputlist')
-        
-        maxes['d2cwind'] = ds['d2cwind'].max()          # max over finite values only
+         # max over finite values only
         ds['d2cwind'] = ds['d2cwind'] / maxes['d2cwind']
         print('d2cwind normalized by maxes')
-    #Nothing to do with 'sic_CDR', 'h_piomas'
+
+    if 'x_EASE' in inputlist:
+        # simply divide by max normalization
+        max_x=np.max(np.abs(ds['x_EASE']))
+        max_y =np.max(np.abs(ds['y_EASE']))
+
+        ds['x_EASE']=ds['x_EASE']/max_x
+        ds['y_EASE']=ds['y_EASE']/max_y
+        print('x/y (x_EASE, y_EASE) normalized by maximum')
 
 
     for i in ds.columns:
