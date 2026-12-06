@@ -33,14 +33,19 @@ def PredAgainstTarget(target,pred,colorer,cmap='viridis',title='Predictions in T
     if save==True:
         plt.savefig(savepath)
     plt.show()
-def heatmap(ar1,ar2,binsize=1,units='', cmap='viridis', log_norm=True, save=False, savepath='' ):
+
+
+def heatmap(ar1,ar2,binsize=1,units='', cmap='viridis', log_norm=True, lim=[], save=False, savepath='' ):
     """Plotting Functions that take two arrays (ar1, ar2) of same lenght and makes a heat map of one in terms of the other\n
     with pixel size = binsize.float, units=units.str, cmap.str, log_norm=True, save=False, savepath=''"""
 
 
     maxx=np.max(ar1)
+    minn=np.min(ar1)
     n_bins=int(maxx/binsize)
-
+    if lim == []:
+        lim=[minn,maxx]
+    
     print('binsize = ', maxx/n_bins)
     print('n bins = ', n_bins)
 
@@ -54,6 +59,9 @@ def heatmap(ar1,ar2,binsize=1,units='', cmap='viridis', log_norm=True, save=Fals
 
     plt.plot(np.arange(0,maxx),np.arange(0,maxx),'k',alpha=.5)
     plt.hist2d(ar1,ar2,n_bins,norm=norm, cmap=cmap)
+    plt.xlim(lim)
+    plt.ylim(lim)
+
     plt.ylabel(f'{ar2.name} {units}')
     plt.xlabel(f'{ar1.name} {units}')
     plt.title(f'Heatmap of {ar2.name} with respect to {ar1.name}\nwith binsizes of {binsize}')
