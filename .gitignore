@@ -13,6 +13,8 @@ throwaway/*
 !data/TestsetD2C.csv
 !data/TrainsetD2C.csv
 !data/current/
+!data/TestsetD2C_time.csv
+!data/TrainsetD2C_time.csv
 
 # Common junk
 __pycache__/
