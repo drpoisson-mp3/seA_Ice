@@ -152,7 +152,7 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
             print('dot and cross product of the wind kept in the pd.dataframe')
         print('allright angles')
 
-    if 'norm_and_angle'==target:
+    elif 'norm_and_angle'==target:
         #ANGLE
         epsilon=1e-10
         
@@ -497,7 +497,7 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
             print('dot and cross product of the wind kept in the pd.dataframe')
         
 
-    if 'norm_and_angle'==target:
+    elif 'norm_and_angle'==target:
         #ANGLE
         epsilon=1e-10
         
