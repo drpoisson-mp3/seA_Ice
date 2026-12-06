@@ -3,7 +3,6 @@ from matplotlib.colors import Normalize
 import matplotlib.colors as cm
 import matplotlib as mpl
 
-
 import numpy as np
 import pandas as pd
 import cartopy.crs as ccrs
@@ -34,6 +33,36 @@ def PredAgainstTarget(target,pred,colorer,cmap='viridis',title='Predictions in T
     if save==True:
         plt.savefig(savepath)
     plt.show()
+def heatmap(ar1,ar2,binsize=1,units='', cmap='viridis', log_norm=True, save=False, savepath='' ):
+    """Plotting Functions that take two arrays (ar1, ar2) of same lenght and makes a heat map of one in terms of the other\n
+    with pixel size = binsize.float, units=units.str, cmap.str, log_norm=True, save=False, savepath=''"""
+
+
+    maxx=np.max(ar1)
+    n_bins=int(maxx/binsize)
+
+    print('binsize = ', maxx/n_bins)
+    print('n bins = ', n_bins)
+
+
+
+    if log_norm==True:
+        norm=cm.LogNorm()
+    else:
+        norm=Normalize(0,maxx)
+
+
+    plt.plot(np.arange(0,maxx),np.arange(0,maxx),'k',alpha=.5)
+    plt.hist2d(ar1,ar2,n_bins,norm=norm, cmap=cmap)
+    plt.ylabel(f'{ar2.name} {units}')
+    plt.xlabel(f'{ar1.name} {units}')
+    plt.title(f'Heatmap of {ar2.name} with respect to {ar1.name}\nwith binsizes of {binsize}')
+    plt.colorbar(label='Number of points')
+    if save==True:
+        plt.savefig(savepath)
+    plt.show()
+
+
 
 
 def ResidualOnTheMap(data,pred='',target='buoynorm', vmin=-10,vmax=10):
