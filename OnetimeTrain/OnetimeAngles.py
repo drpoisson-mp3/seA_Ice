@@ -78,7 +78,7 @@ torch.save(mlp256.state_dict(), f'../{month}/weights/{saving_name}.pt')
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Model: NNforAngle (on gpu)\n')
     f.write(f'Weights: {saving_name}.pt\n')
-    f.write(f'Associated inputs: {inputlist}')
+    f.write(f'Associated inputs: {labels[1].values}')
 
 fig,ax =plt.subplots()
 epochavg=[]

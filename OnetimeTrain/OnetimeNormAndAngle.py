@@ -11,12 +11,12 @@ from tqdm.auto import tqdm
 from time import strftime
 
 from AIce.functions import torchRMSE,trainloader,redim,getRMSE,testloader
-from  AIce.models import SUPERNNforNormsandAngles
+from  AIce.models import NNforNormsandAngles
 
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw', 'bath', 'd2cwind']
 
 target='norm_and_angle'
 
@@ -31,7 +31,7 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 
 # Hyperparameters
 lr=10e-4
-n_epoch=1000
+n_epoch=20
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
@@ -39,13 +39,13 @@ print(labels)
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res_and_D2C'
+input_type='Bath'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'SUPERNorms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='3. November'
 
-mlp256=SUPERNNforNormsandAngles(len(labels[1])).to(device) # Model
+mlp256=NNforNormsandAngles(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
 
 
@@ -127,11 +127,11 @@ for epoch in (epoch_bar):
         epoch_loss['norm'].append(normloss.item())
         epoch_loss['cos'].append(cosloss.item())
         epoch_loss['sin'].append(sinloss.item())
-        if epoch == 0 and i == 0:
-            print('Target norm statistics:')
-            print(target_norm.min().item(),
-                target_norm.mean().item(),
-                target_norm.max().item())
+        # if epoch == 0 and i == 0:
+        #     print('Target norm statistics:')
+        #     print(target_norm.min().item(),
+        #         target_norm.mean().item(),
+        #         target_norm.max().item())
         
         # NEW: running average of each loss over the batches seen so far this epoch
         batch_bar.set_postfix({k: f'{np.mean(v):.4f}' for k, v in epoch_loss.items()})
@@ -197,7 +197,7 @@ torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Model: NNforNormsandAngles (on gpu)\n')
     f.write(f'Weights: {saving_name}.pt\n')
-    f.write(f'Associated inputs: {inputlist}\n')
+    f.write(f'Associated inputs: {labels[1].values}\n')
 
 # Store Losses (serialize)
 with open(f'..//{month}//outputs//training//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
