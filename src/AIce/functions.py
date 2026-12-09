@@ -51,7 +51,7 @@ def Static0Danalysis(truth,pred,threshold=.95):
 
 def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
-                model_norm_angle=False
+                model_norm_angle=False, direct_angles=False
                 ):
     """For easy outputs: datapd,dataset,dataloader,means,stds,maxes,labels \n
     Function returning a training data (pd.dframe), dataset, dataloader, the means and stds and maxes, based on the filename containing
@@ -193,11 +193,16 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
 
         # Creating the target
         if model_norm_angle==True:
-            print('Building the target in form [norm,cos,sin] ')
             norm=buoynormed.to_frame(name='buoynorm')
-            cos=np.cos(angles_signed).to_frame(name='cos_angle')
-            sin=np.sin(angles_signed).to_frame(name='sin_angle')
-            targeted=pd.concat([norm,cos,sin],axis=1)
+            if direct_angles==True:
+                print('Building the target in form [norm, angle] ')
+                angles=angles_signed.to_frame(name='angle')
+                targeted=pd.concat([norm,angles], axis=1)
+            else:
+                print('Building the target in form [norm,cos,sin] ')
+                cos=np.cos(angles_signed).to_frame(name='cos_angle')
+                sin=np.sin(angles_signed).to_frame(name='sin_angle')
+                targeted=pd.concat([norm,cos,sin],axis=1)
         else:
             print('wdym boolean is not True or False')
 
@@ -357,7 +362,8 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
 def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, mean_d2cwind=-1,
                trainingset_loaded=True, training_file='', log1p=True, static_threshold=1e-3, 
                log1pwind=False, shuffle=True, dotcross =False, no_static=True,
-               model_norm_angle=False):
+               model_norm_angle=False, direct_angles =False
+               ):
     """For easy outputs: datapd,dataset,dataloader,means,stds,maxes,labels \n
     Function returning a test data (pd.dframe), dataset, dataloader (using bs or if bs==0-> bs=len(testset)
     based on the filename containing
@@ -538,11 +544,16 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
 
         # Creating the target
         if model_norm_angle==True:
-            print('Building the target in form [norm,cos,sin] ')
             norm=buoynormed.to_frame(name='buoynorm')
-            cos=np.cos(angles_signed).to_frame(name='cos_angle')
-            sin=np.sin(angles_signed).to_frame(name='sin_angle')
-            targeted=pd.concat([norm,cos,sin],axis=1)
+            if direct_angles==True:
+                print('Building the target in form [norm, angle] ')
+                angles=angles_signed.to_frame(name='angle')
+                targeted=pd.concat([norm,angles], axis=1)
+            else:
+                print('Building the target in form [norm,cos,sin] ')
+                cos=np.cos(angles_signed).to_frame(name='cos_angle')
+                sin=np.sin(angles_signed).to_frame(name='sin_angle')
+                targeted=pd.concat([norm,cos,sin],axis=1)
         else:
             print('wdym boolean is not True or False')
 
