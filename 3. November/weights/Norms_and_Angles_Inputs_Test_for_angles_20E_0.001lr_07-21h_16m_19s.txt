@@ -1,0 +1,3 @@
+Model: NNforNormsandAngles (on gpu)
+Weights: Norms_and_Angles_Inputs_Test_for_angles_20E_0.001lr_07-21h_16m_19s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'bath', 'res_uw', 'res_vw', 'd2cwind', 'd2cwind_unbounded'] 
