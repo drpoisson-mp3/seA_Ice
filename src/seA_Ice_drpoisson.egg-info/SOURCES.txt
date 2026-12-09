@@ -4,6 +4,7 @@ pyproject.toml
 src/AIce/__init__.py
 src/AIce/functions.py
 src/AIce/models.py
+src/AIce/plotting.py
 src/seA_Ice_drpoisson.egg-info/PKG-INFO
 src/seA_Ice_drpoisson.egg-info/SOURCES.txt
 src/seA_Ice_drpoisson.egg-info/dependency_links.txt

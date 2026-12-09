@@ -1,2 +1,5 @@
 torchdiffeq==0.2.5
 tqdm==4.68.4
+# Name                     Version          Build            Channel
+shap                       0.53.0           pypi_0           pypi
+shapely                    2.1.1            py313hbe77627_0
