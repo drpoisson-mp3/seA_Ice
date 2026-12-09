@@ -1,0 +1,203 @@
+import torch
+import torch.nn as nn
+import torch.optim as optim
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+import pickle
+
+from tqdm.auto import tqdm
+from time import strftime
+
+from AIce.functions import torchRMSE,trainloader,redim,getRMSE,testloader
+from  AIce.models import NNforNormsandDirectAngles
+
+
+filename='../data/TrainsetD2C.csv'
+bs=256
+inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw', 'bath', 'd2cwind']
+
+target='norm_and_angle'
+
+datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
+                log1pwind=False, shuffle=True, dotcross=False, no_static=True,
+                model_norm_angle=True
+                )
+print(means,stds)
+# Training loop for base inputs
+
+device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
+
+# Hyperparameters
+lr=10e-4
+n_epoch=20
+print('Total Epoch: ', n_epoch)
+print('Learning Rate: ', lr)
+print(labels)
+print(list(labels[1].values))
+
+# saving name
+print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
+input_type='Res_Bath_and_D2C'
+print(input_type, "<- is that what we want?")
+
+saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+month='4. December'
+
+mlp256=NNforNormsandDirectAngles(len(labels[1])).to(device) # Model
+optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
+print(mlp256._get_name())
+
+# Setting up losses for plotting 
+losses={
+    'total':{},
+    'norm':{},
+    'angle':{},
+
+    } 
+epoch_loss={
+    'total':[],
+    'norm':[],
+    'angle':[],
+
+    } 
+avg_losses={
+    'total':{},
+    'norm':{},
+    'angle':{},
+
+    } 
+
+
+# Setting up the overaching progress bar
+epoch_bar = tqdm(range(n_epoch), 
+                 desc='Training',            # NEW (outer bar)
+                 position=0, 
+                 unit='epoch')
+
+for epoch in (epoch_bar):
+    # Using the bar print out so no print('Starting Epoch ',epoch)
+    
+    # resetting loss trackers
+    curpercent=0
+    epoch_loss={
+        'total':[],
+        'norm':[],
+        'angle':[],
+
+        } 
+    batch_bar = tqdm(dataloader, 
+                     desc=f'Epoch {epoch+1}/{n_epoch}',   # NEW (inner bar)
+                     position=1, 
+                     leave=False, 
+                     unit='batch')
+    
+    for i,data in enumerate(batch_bar): # using bars
+
+        # get the inputs and the target
+        truth,inputs= data[0].to(device),data[1].to(device)
+        # truth is tensor shape [256, 3]
+        # inputs is tensor shape [256, n_inputs]
+
+        target_norm=truth[:,0] # Tensor shape (N,) 
+        target_angle=truth[:,1]  # Tensor shape (N,)
+
+
+        # zero the gradients,
+        optimizer.zero_grad()
+
+        # Forward,
+        pred_norm,pred_a=mlp256(inputs) # Tensor shape (N,), Tensor shape (N,), Tensor shape (N,) 
+
+        pred_angle=torch.arctan2(torch.sin(pred_a),torch.cos(pred_a))
+        normloss = torchRMSE(target=target_norm, outputs=pred_norm)
+        angleloss = torchRMSE(target=target_angle, outputs=pred_angle)
+
+        loss= normloss+angleloss
+
+        # Backward
+        loss.backward()
+
+        # Optimize
+        optimizer.step()
+
+        # Saving Losses
+        epoch_loss['total'].append(loss.item())
+        epoch_loss['norm'].append(normloss.item())
+        epoch_loss['angle'].append(angleloss.item())
+        # if epoch == 0 and i == 0:
+        #     print('Target norm statistics:')
+        #     print(target_norm.min().item(),
+        #         target_norm.mean().item(),
+        #         target_norm.max().item())
+        
+        # NEW: running average of each loss over the batches seen so far this epoch
+        batch_bar.set_postfix({k: f'{np.mean(v):.4f}' for k, v in epoch_loss.items()})
+    batch_bar.close()
+
+
+    losses['total'][epoch]=epoch_loss['total']
+    losses['norm'][epoch]=epoch_loss['norm']
+    losses['angle'][epoch]=epoch_loss['angle']
+
+
+    avg_losses['total'][epoch]=np.average(epoch_loss['total'])
+    avg_losses['norm'][epoch]=np.average(epoch_loss['norm'])
+    avg_losses['angle'][epoch]=np.average(epoch_loss['angle'])
+
+
+    # NEW: outer bar shows the average losses of the epoch that just finished
+    epoch_bar.set_postfix({k: f'{v[epoch]:.4f}' for k, v in avg_losses.items()})
+    # NEW (optional): permanent per-epoch record that doesn't break the bars
+    epoch_bar.write(f'Epoch {epoch+1}: ' + ' | '.join(f'{k}={v[epoch]:.4f}' for k, v in avg_losses.items()))
+
+# Making a loss plot
+fig,ax = plt.subplots(
+
+)
+
+per_epoch_len=len(losses['total'][0])
+max_plot=losses['total'][0][0]
+
+x_line= np.arange(0,n_epoch)*per_epoch_len
+x_avg=x_line+(per_epoch_len//2)
+ax.plot(x_avg, avg_losses['total'].values(),'ko', label='Total Epoch-Average Loss ')
+ax.plot(x_avg, avg_losses['norm'].values(),'ro' ,label='Norm Epoch-Average Loss')
+ax.plot(x_avg, avg_losses['angle'].values(),'bo' ,label='Angle Epoch-Average Loss')
+
+
+x_per_epoch=np.arange(0,per_epoch_len)
+for i in range(n_epoch):
+    xepoch=x_per_epoch+(i*per_epoch_len)
+    ax.plot(xepoch,losses['total'][i],'k-', alpha=.3)
+    ax.plot(xepoch,losses['norm'][i],'r-', alpha=.3)
+    ax.plot(xepoch,losses['angle'][i],'b-', alpha=.3)
+
+
+# ax.vlines(x_line,ymin=0,ymax = max_plot, linestyles= 'dashed', colors='cornflowerblue',alpha=.5, label='Epoch Starts')
+
+ax.legend()
+
+ax.set_ylim([0,max_plot])
+
+ax.set_ylabel('Loss, non-dimensional')
+
+ax.set_xlim([-50, n_epoch*per_epoch_len])
+ax.set_xlabel('Epoch')
+
+plt.savefig(f'..//{month}//outputs//training//loss_for_{saving_name}.png')
+plt.show()
+
+
+# Saving the model and it's info
+torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
+
+with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
+    f.write(f'Model: NNforNormsandAngles (on gpu)\n')
+    f.write(f'Weights: {saving_name}.pt\n')
+    f.write(f'Associated inputs: {list(labels[1].values)} \n')
+
+# Store Losses (serialize)
+with open(f'..//{month}//outputs//training//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
+    pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)

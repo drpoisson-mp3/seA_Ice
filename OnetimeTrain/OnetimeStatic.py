@@ -84,7 +84,7 @@ torch.save(static256.state_dict(), f'.//weights//staticNN_{len(labels[1])}inputs
 with open(f'.//weights//staticNN_{len(labels[1])}inputs_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}.txt','w') as f:
     f.write(f'Model: static256 (on gpu)\n')
     f.write(f'Weights: stat256_{len(labels[1])}inputs_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}.pt\n')
-    f.write(f'Associated inputs: {labels[1].values}\n')
+    f.write(f'Associated inputs: {list(labels[1].values)}\n')
     f.write(f'Weight favouring true positive: {pos_weight}')
 
 

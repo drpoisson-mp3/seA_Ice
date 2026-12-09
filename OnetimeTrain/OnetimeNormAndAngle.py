@@ -32,14 +32,19 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 # Hyperparameters
 lr=10e-4
 n_epoch=20
+lam1=.40
+lam2=.30
+lam3=.30
+
+
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
-
+print(list(labels[1].values))
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Bath'
+input_type='Test_for_angles'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
@@ -47,7 +52,7 @@ month='3. November'
 
 mlp256=NNforNormsandAngles(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
-
+print(mlp256._get_name())
 
 # Setting up losses for plotting 
 losses={
@@ -114,7 +119,11 @@ for epoch in (epoch_bar):
         normloss = torchRMSE(target=target_norm, outputs=pred_norm)
         cosloss = torchRMSE(target=target_cos, outputs=pred_cos)
         sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
-        loss= normloss+cosloss+sinloss
+
+        r = torch.sqrt(pred_cos**2 + pred_sin**2 + 1e-12)
+        unitloss = ((r - 1) ** 2).mean()
+
+        loss= lam1*normloss+lam2*(cosloss+sinloss)+lam3*unitloss
 
         # Backward
         loss.backward()
@@ -197,7 +206,7 @@ torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Model: NNforNormsandAngles (on gpu)\n')
     f.write(f'Weights: {saving_name}.pt\n')
-    f.write(f'Associated inputs: {labels[1].values}\n')
+    f.write(f'Associated inputs: {list(labels[1].values)} \n')
 
 # Store Losses (serialize)
 with open(f'..//{month}//outputs//training//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
