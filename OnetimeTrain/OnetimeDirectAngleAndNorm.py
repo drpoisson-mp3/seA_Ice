@@ -218,7 +218,7 @@ with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Trained on: {filename}\n')
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)} \n')
-    f.write(f'Buoy in Meter/second ? {buoy_in_meter_second}\n')
+    f.write(f'Buoy in Meter/second ?: {buoy_in_meter_second}\n')
     if log1p_zscore==True:
         f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
 # Store Losses (serialize)
