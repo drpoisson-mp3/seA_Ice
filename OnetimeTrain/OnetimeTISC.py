@@ -27,7 +27,7 @@ print('Loading ', filename, 'batchsize ', bs , 'target ', target, 'buoy in m/s?'
 
 
 datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, 
-                log1p=False, log1p_zscore=True,
+                log1p=False, log1p_zscore=False,
                 static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
                 model_norm_angle=True,direct_angles=True,
@@ -75,6 +75,10 @@ log_cda_prior=np.log(cda_prior)
 
 cdw_prior=5*1e-3
 log_cdw_prior=np.log(cdw_prior)
+
+lam1=.5
+lam2=.25
+lam3=.25
 
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
@@ -199,7 +203,9 @@ for epoch in (epoch_bar):
         sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
         cda_prior_loss= torchRMSE(torch.log(cda),log_cda_prior)
         cdw_prior_loss= torchRMSE(torch.log(cdw), log_cdw_prior)
-        loss= normloss+cosloss+sinloss +prior_weight*(cda_prior_loss+cdw_prior_loss)
+        r = torch.sqrt(pred_cos**2 + pred_sin**2 + 1e-12)
+        unitloss = ((r - 1) ** 2).mean()
+        loss= lam1*normloss+lam2*(cosloss+sinloss) +lam3*unitloss + prior_weight*(cda_prior_loss+cdw_prior_loss)
 
         # Backward
         loss.backward()
@@ -281,7 +287,7 @@ plt.show()
 torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
-    f.write(f'Model: {model} (on gpu)\n')
+    f.write(f'Model: {mlp256._get_name()} (on gpu)\n')
     f.write(f'Trained on: {filename}\n')
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)}\n')

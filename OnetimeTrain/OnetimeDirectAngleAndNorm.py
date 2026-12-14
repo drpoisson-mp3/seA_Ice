@@ -17,7 +17,7 @@ from  AIce.models import NNforNormsandDirectAngles
 filename='../data/TrainsetD2C.csv'
 bs=256
 inputlist=['u_ERA5','v_ERA5','h_piomas']#,'ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
-buoy_in_meter_second=False
+buoy_in_meter_second=True
 log1p_zscore=False
 
 target='norm_and_angle'
@@ -44,9 +44,9 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 # Hyperparameters
 lr=10e-4
 n_epoch=20
-lam1=.40
-lam2=.30
-lam3=.30
+lam1=.5
+lam2=.25
+lam3=.25
 
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
@@ -220,7 +220,7 @@ plt.savefig(f'..//{month}//outputs//loss_for_{saving_name}.png')
 torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
-    f.write(f'Model: {model} (on gpu)\n')
+    f.write(f'Model: {mlp256._get_name()} (on gpu)\n')
     f.write(f'Trained on: {filename}\n')
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)} \n')

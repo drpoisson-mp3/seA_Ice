@@ -20,13 +20,14 @@ from  AIce.models import NNforNormsandDirectAngles
 filename='../data/TrainsetD2C.csv'
 bs=256
 inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#,'bath', 'd2cwind']
-buoy_in_meter_second=True
+buoy_in_meter_second=False
 target='norm_and_angle'
+log1p_zscore=False
 model=NNforNormsandDirectAngles
 
 
 datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, 
-                log1p=False, log1p_zscore=True,
+                log1p=True, log1p_zscore=log1p_zscore,
                 static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
                 model_norm_angle=True,direct_angles=True,
@@ -35,16 +36,16 @@ datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inpu
 print(means,stds)
 
 # Seperating the means and stds for the loop
-#Means
-MEAN_NORM=means['buoynorm']
-
+if log1p_zscore==True:
+    #Means
+    MEAN_NORM=means['buoynorm']
+    # STDS
+    STD_NORM=stds['buoynorm']
 mean_ua=means['u_ERA5']
 mean_va=means['v_ERA5']
 
 mean_uw=means['res_uw']
 mean_vw=means['res_vw']
-# STDS
-STD_NORM=stds['buoynorm']
 
 std_ua=stds['u_ERA5']
 std_va=stds['v_ERA5']
@@ -59,6 +60,10 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 # Hyperparameters
 lr=10e-4
 n_epoch=20
+lam1=.50
+lam2=.25
+lam3=.25
+
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
@@ -66,7 +71,7 @@ print(labels)
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res'
+input_type='Resz'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'Aua+uw_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
@@ -149,8 +154,8 @@ for epoch in (epoch_bar):
         pred_A,pred_angle=mlp256(inputs) # Tensor shape (N,), Tensor shape (N,), Tensor shape (N,) 
 
         norm_ui_pred=pred_A*norm_a+norm_w # pred in real space
-        pred_norm=torch.log1p(norm_ui_pred) # to the log1p space
-        pred_norm=(pred_norm*STD_NORM)+MEAN_NORM # To z-scores 
+        pred_norm = torch.log1p(norm_ui_pred)
+        # pred_norm = (pred_norm - MEAN_NORM) / STD_NORM
 
         # pred sin/cos
         pred_cos = torch.cos(pred_angle)
@@ -160,7 +165,9 @@ for epoch in (epoch_bar):
         normloss = torchRMSE(target=target_norm, outputs=pred_norm)
         cosloss = torchRMSE(target=target_cos, outputs=pred_cos)
         sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
-        loss= normloss+cosloss+sinloss
+        r = torch.sqrt(pred_cos**2 + pred_sin**2 + 1e-12)
+        unitloss = ((r - 1) ** 2).mean()
+        loss= lam1*normloss+lam2*(cosloss+sinloss)+lam3*unitloss
 
         # Backward
         loss.backward()
@@ -241,12 +248,13 @@ plt.savefig(f'..//{month}//outputs//loss_for_{saving_name}.png')
 torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
-    f.write(f'Model: {model} (on gpu)\n')
+    f.write(f'Model: {mlp256._get_name()} (on gpu)\n')
     f.write(f'Trained on: {filename}\n')
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)}\n')
     f.write(f'Buoy in Meter/second ?: {buoy_in_meter_second}\n')
-    f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
+    if log1p_zscore==True:
+        f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
 # Store Losses (serialize)
 with open(f'..//{month}//outputs//loss_{saving_name}.pickle', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)
