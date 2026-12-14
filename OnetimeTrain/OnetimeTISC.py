@@ -19,7 +19,7 @@ from  AIce.models import thin_ice_currents_small
 # LOADING THE DATA FOR THE TRAINING
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas']#,'res_uw','res_vw']#,'bath', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#,'bath', 'd2cwind']
 buoy_in_meter_second=True
 target='u/v_and_angle'
 model=thin_ice_currents_small
@@ -69,7 +69,7 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 # Hyperparameters
 lr=10e-4
 n_epoch=20
-prior_weight='no_prior'
+prior_weight=.01
 cda_prior=1.2*1e-3
 log_cda_prior=np.log(cda_prior)
 
@@ -83,10 +83,10 @@ print(labels)
 
 # # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Basic'
+input_type='Res'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'tisc_{input_type}{prior_weight}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'tisc_{input_type}_{prior_weight}P_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4. December'
 print('Saving Name: ', saving_name)
 mlp256=thin_ice_currents_small(len(labels[1])).to(device) # Model
@@ -197,9 +197,9 @@ for epoch in (epoch_bar):
         normloss = torchRMSE(target=logwind, outputs= logwater_ice)
         cosloss = torchRMSE(target=target_cos, outputs=pred_cos)
         sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
-        # cda_prior_loss= torchRMSE(torch.log(cda),log_cda_prior)
-        # cdw_prior_loss= torchRMSE(torch.log(cdw), log_cdw_prior)
-        loss= normloss+cosloss+sinloss #+prior_weight*(cda_prior_loss+cdw_prior_loss)
+        cda_prior_loss= torchRMSE(torch.log(cda),log_cda_prior)
+        cdw_prior_loss= torchRMSE(torch.log(cdw), log_cdw_prior)
+        loss= normloss+cosloss+sinloss +prior_weight*(cda_prior_loss+cdw_prior_loss)
 
         # Backward
         loss.backward()
