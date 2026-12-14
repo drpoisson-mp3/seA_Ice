@@ -1,0 +1,4 @@
+Model: NNforNormsandAngles (on gpu)
+Weights: Basic_thin_ice_small_currents_1E_0.001lr_09-15h_22m_24s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'res_uw', 'res_vw']
+Buoy in Meter/second ? True

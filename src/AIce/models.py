@@ -301,7 +301,7 @@ class thin_ice_currents_small(nn.Module):
     """ MLP with Relu, 256->128->64\n
     Input: n_features (torch.tensor)\n
     Outputs: F.softplus(norm),cos, sin #(all tensors)\n
-    The final layer is linear for the angles BUT NOT FOR the Norms (softplus= ln(1+e^x))\n
+    The final layer is 2pisigmoid(angle)-pi for the angles BUT NOT FOR the Norms (softplus= ln(1+e^x))\n
     Note that in normalizing the data, the norms are normalized by Log1P (so the output norms need to be Exp1m to be interpreted at inference)\n
     \n
          """
@@ -322,5 +322,5 @@ class thin_ice_currents_small(nn.Module):
         cda = x[:,0]  
         cdw = x[:,1] # (batch,)
         angle = x[:,2]    # (batch,)
-        return F.softplus(cda),F.softplus(cdw), angle
+        return F.softplus(cda),F.softplus(cdw), 2*torch.pi*F.sigmoid(angle)-torch.pi 
 
