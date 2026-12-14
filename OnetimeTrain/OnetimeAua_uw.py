@@ -150,7 +150,7 @@ for epoch in (epoch_bar):
 
         norm_ui_pred=pred_A*norm_a+norm_w # pred in real space
         pred_norm=torch.log1p(norm_ui_pred) # to the log1p space
-        pred_norm=(pred_norm*STD_NORM)+MEAN_NORM # To the zscores 
+        pred_norm=(pred_norm*STD_NORM)+MEAN_NORM # To z-scores 
 
         # pred sin/cos
         pred_cos = torch.cos(pred_angle)
