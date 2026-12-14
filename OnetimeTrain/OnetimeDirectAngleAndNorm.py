@@ -16,13 +16,17 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw', 'bath', 'd2cwind']
-
+inputlist=['u_ERA5','v_ERA5','h_piomas']#,'res_uw','res_vw']#, 'bath', 'd2cwind']
+buoy_in_meter_second=True
 target='norm_and_angle'
+model=NNforNormsandDirectAngles
 
-datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
+datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, 
+                log1p=False, log1p_zscore=True,
+                static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
-                model_norm_angle=True
+                model_norm_angle=True,direct_angles=True,
+                buoy_in_meter_second=buoy_in_meter_second
                 )
 print(means,stds)
 # Training loop for base inputs
@@ -39,12 +43,12 @@ print(list(labels[1].values))
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res_Bath_and_D2C'
+input_type='Basic'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'Norms_and_Angles_Inputs_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
-month='4. December'
-
+saving_name=f'Normal_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+month='4.1 SIMWG'
+print(saving_name)
 mlp256=NNforNormsandDirectAngles(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
 print(mlp256._get_name())
@@ -53,20 +57,20 @@ print(mlp256._get_name())
 losses={
     'total':{},
     'norm':{},
-    'angle':{},
-
+    'sin':{},
+    'cos':{},
     } 
 epoch_loss={
     'total':[],
     'norm':[],
-    'angle':[],
-
+    'sin':[],
+    'cos':{},
     } 
 avg_losses={
     'total':{},
     'norm':{},
-    'angle':{},
-
+    'sin':{},
+    'cos':{},
     } 
 
 
@@ -84,8 +88,8 @@ for epoch in (epoch_bar):
     epoch_loss={
         'total':[],
         'norm':[],
-        'angle':[],
-
+        'sin':[],
+        'cos':[],
         } 
     batch_bar = tqdm(dataloader, 
                      desc=f'Epoch {epoch+1}/{n_epoch}',   # NEW (inner bar)
@@ -102,7 +106,8 @@ for epoch in (epoch_bar):
 
         target_norm=truth[:,0] # Tensor shape (N,) 
         target_angle=truth[:,1]  # Tensor shape (N,)
-
+        target_cos = torch.cos(target_angle)
+        target_sin = torch.sin(target_angle)
 
         # zero the gradients,
         optimizer.zero_grad()
@@ -110,11 +115,16 @@ for epoch in (epoch_bar):
         # Forward,
         pred_norm,pred_a=mlp256(inputs) # Tensor shape (N,), Tensor shape (N,), Tensor shape (N,) 
 
-        pred_angle=torch.arctan2(torch.sin(pred_a),torch.cos(pred_a))
-        normloss = torchRMSE(target=target_norm, outputs=pred_norm)
-        angleloss = torchRMSE(target=target_angle, outputs=pred_angle)
 
-        loss= normloss+angleloss
+        normloss = torchRMSE(target=target_norm, outputs=pred_norm)
+        # We get the diff in sin and cos then back to angle 
+
+        # pred sin/cos
+        pred_cos = torch.cos(pred_a)
+        pred_sin = torch.sin(pred_a)
+        cosloss = torchRMSE(target=target_cos, outputs=pred_cos)
+        sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
+        loss= normloss+sinloss+cosloss
 
         # Backward
         loss.backward()
@@ -125,7 +135,8 @@ for epoch in (epoch_bar):
         # Saving Losses
         epoch_loss['total'].append(loss.item())
         epoch_loss['norm'].append(normloss.item())
-        epoch_loss['angle'].append(angleloss.item())
+        epoch_loss['sin'].append(sinloss.item())
+        epoch_loss['cos'].append(cosloss.item())
         # if epoch == 0 and i == 0:
         #     print('Target norm statistics:')
         #     print(target_norm.min().item(),
@@ -139,13 +150,13 @@ for epoch in (epoch_bar):
 
     losses['total'][epoch]=epoch_loss['total']
     losses['norm'][epoch]=epoch_loss['norm']
-    losses['angle'][epoch]=epoch_loss['angle']
-
+    losses['sin'][epoch]=epoch_loss['sin']
+    losses['cos'][epoch]=epoch_loss['cos']
 
     avg_losses['total'][epoch]=np.average(epoch_loss['total'])
     avg_losses['norm'][epoch]=np.average(epoch_loss['norm'])
-    avg_losses['angle'][epoch]=np.average(epoch_loss['angle'])
-
+    avg_losses['cos'][epoch]=np.average(epoch_loss['cos'])
+    avg_losses['sin'][epoch]=np.average(epoch_loss['sin'])
 
     # NEW: outer bar shows the average losses of the epoch that just finished
     epoch_bar.set_postfix({k: f'{v[epoch]:.4f}' for k, v in avg_losses.items()})
@@ -164,7 +175,8 @@ x_line= np.arange(0,n_epoch)*per_epoch_len
 x_avg=x_line+(per_epoch_len//2)
 ax.plot(x_avg, avg_losses['total'].values(),'ko', label='Total Epoch-Average Loss ')
 ax.plot(x_avg, avg_losses['norm'].values(),'ro' ,label='Norm Epoch-Average Loss')
-ax.plot(x_avg, avg_losses['angle'].values(),'bo' ,label='Angle Epoch-Average Loss')
+ax.plot(x_avg, avg_losses['sin'].values(),'bo' ,label='Angle Epoch-Average Loss')
+ax.plot(x_avg, avg_losses['cos'].values(),'bo' ,label='Angle Epoch-Average Loss')
 
 
 x_per_epoch=np.arange(0,per_epoch_len)
@@ -172,8 +184,8 @@ for i in range(n_epoch):
     xepoch=x_per_epoch+(i*per_epoch_len)
     ax.plot(xepoch,losses['total'][i],'k-', alpha=.3)
     ax.plot(xepoch,losses['norm'][i],'r-', alpha=.3)
-    ax.plot(xepoch,losses['angle'][i],'b-', alpha=.3)
-
+    ax.plot(xepoch,losses['sin'][i],'b-', alpha=.3)
+    ax.plot(xepoch,losses['cos'][i],'b-', alpha=.3)
 
 # ax.vlines(x_line,ymin=0,ymax = max_plot, linestyles= 'dashed', colors='cornflowerblue',alpha=.5, label='Epoch Starts')
 
@@ -186,18 +198,19 @@ ax.set_ylabel('Loss, non-dimensional')
 ax.set_xlim([-50, n_epoch*per_epoch_len])
 ax.set_xlabel('Epoch')
 
-plt.savefig(f'..//{month}//outputs//training//loss_for_{saving_name}.png')
-plt.show()
+plt.savefig(f'..//{month}//outputs//loss_for_{saving_name}.png')
+# plt.show()
 
 
 # Saving the model and it's info
 torch.save(mlp256.state_dict(), f'..//{month}//weights//{saving_name}.pt')
 
 with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
-    f.write(f'Model: NNforNormsandAngles (on gpu)\n')
+    f.write(f'Model: {model} (on gpu)\n')
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)} \n')
+    f.write(f'Buoy in Meter/second ? {buoy_in_meter_second}\n')
 
 # Store Losses (serialize)
-with open(f'..//{month}//outputs//training//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
+with open(f'..//{month}//outputs//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)
