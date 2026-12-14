@@ -69,7 +69,7 @@ print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
 input_type='Res'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'Aua_uw{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'Aua+uw_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4.1 SIMWG'
 
 mlp256=model(len(labels[1])).to(device) # Model
@@ -248,5 +248,5 @@ with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Buoy in Meter/second ? {buoy_in_meter_second}\n')
     f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
 # Store Losses (serialize)
-with open(f'..//{month}//outputs//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
+with open(f'..//{month}//outputs//loss_{saving_name}.pickle', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)

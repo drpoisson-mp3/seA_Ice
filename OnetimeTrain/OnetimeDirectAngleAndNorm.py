@@ -213,5 +213,5 @@ with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Buoy in Meter/second ? {buoy_in_meter_second}\n')
 
 # Store Losses (serialize)
-with open(f'..//{month}//outputs//loss_{input_type}_{strftime("%d-%Hh_%Mm_%Ss")}.pickle', 'wb') as handle:
+with open(f'..//{month}//outputs//loss_{saving_name}', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)
