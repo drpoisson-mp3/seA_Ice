@@ -1,3 +1,0 @@
-Model: <class 'AIce.models.NNforNormsandDirectAngles'> (on gpu)
-Weights: Normal_Basic_20E_0.001lr_14-10h_34m_48s.pt
-Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas'] 
