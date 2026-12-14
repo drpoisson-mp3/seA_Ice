@@ -16,7 +16,7 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas']#,'ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
 buoy_in_meter_second=False
 log1p_zscore=False
 
@@ -44,6 +44,10 @@ device = torch.device(torch.accelerator.current_accelerator().type if torch.acce
 # Hyperparameters
 lr=10e-4
 n_epoch=20
+lam1=.40
+lam2=.30
+lam3=.30
+
 print('Total Epoch: ', n_epoch)
 print('Learning Rate: ', lr)
 print(labels)
@@ -51,10 +55,10 @@ print(list(labels[1].values))
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='D2Cwind'
+input_type='Basic'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'NTryingsmth_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'classic_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4.1 SIMWG'
 print(saving_name)
 mlp256=NNforNormsandDirectAngles(len(labels[1])).to(device) # Model
@@ -132,7 +136,9 @@ for epoch in (epoch_bar):
         pred_sin = torch.sin(pred_a)
         cosloss = torchRMSE(target=target_cos, outputs=pred_cos)
         sinloss = torchRMSE(target=target_sin, outputs=pred_sin)
-        loss= normloss+sinloss+cosloss
+        r = torch.sqrt(pred_cos**2 + pred_sin**2 + 1e-12)
+        unitloss = ((r - 1) ** 2).mean()
+        loss= lam1*normloss+lam2*(cosloss+sinloss)+lam3*unitloss
 
         # Backward
         loss.backward()
