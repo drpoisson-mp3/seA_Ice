@@ -29,6 +29,11 @@ datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inpu
                 buoy_in_meter_second=buoy_in_meter_second
                 )
 print(means,stds)
+
+#Means
+MEAN_NORM=means['buoynorm']
+# STDS
+STD_NORM=stds['buoynorm']
 # Training loop for base inputs
 
 device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
@@ -211,7 +216,7 @@ with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)} \n')
     f.write(f'Buoy in Meter/second ? {buoy_in_meter_second}\n')
-
+    f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
 # Store Losses (serialize)
 with open(f'..//{month}//outputs//loss_{saving_name}', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)
