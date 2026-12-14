@@ -11,7 +11,7 @@ def getRMSE(Target,Outputs):
 
 def torchRMSE(target,outputs):
     '''GPU and backprop Friendly. Calculates the RMSE between, the target and the model outputs'''
-    return torch.sqrt(torch.mean((target-outputs)**2))
+    return torch.sqrt(torch.mean((target-outputs)**2 +1e-18))
 
 def Static0Danalysis(truth,pred,threshold=.95):
     """Returns the 0D analysis information for the Static model, and a mask where given a threshold the model predicts staticity (TRUE)\n
@@ -48,10 +48,41 @@ def Static0Danalysis(truth,pred,threshold=.95):
     zeroD['total_precision']= (truemoving+truestatic)/total_cases
     return zeroD,pred
 
+def OneD_analysis_cda_cdw(name,norm_pred_dimensional,norm_true_dimensional,angle,pred_angle,cda,cdw,ratio,prior):
+    print(f'\n model: {name}')
+    print(f'\n Prior: {prior}')
+
+    print('\nRMSE (cm/s):')
+    print('norm: ', np.sqrt(np.mean((norm_pred_dimensional - norm_true_dimensional)**2)), 'angle: ', getRMSE(Target=angle, Outputs=pred_angle))
+
+
+
+    print('\nPredicted dimensional (cm/s):')
+    print('min: ',np.min(norm_pred_dimensional),
+        'avg: ',np.mean(norm_pred_dimensional),
+        'max: ',np.max(norm_pred_dimensional))
+
+
+    print('\nTrue dimensional (cm/s):')
+    print('min: ',np.min(norm_true_dimensional),
+        np.mean(norm_true_dimensional),
+        np.max(norm_true_dimensional))
+
+
+    print('\nPredicted Cd_A')
+    print('min: ',np.min(cda), 'avg: ', np.average(cda), 'max: ', np.max(cda))
+
+    print('\nPredicted Cd_W')
+    print('min: ',np.min(cdw), 'avg: ', np.average(cdw), 'max: ', np.max(cdw))
+
+    print('\nPredicted Ratio')
+    print('min: ',np.min(ratio), 'avg: ', np.average(ratio), 'max: ', np.max(ratio))
+
 
 def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
-                model_norm_angle=False, direct_angles=False
+                model_norm_angle=False, direct_angles=False,
+                buoy_in_meter_second=False
                 ):
     """For easy outputs: datapd,dataset,dataloader,means,stds,maxes,labels \n
     Function returning a training data (pd.dframe), dataset, dataloader, the means and stds and maxes, based on the filename containing
@@ -71,13 +102,17 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
     u/v \n
     buoynorm (precise log1p for proper normalization)\n
     static\n
+    u/v_and_angle\n
+    norm_and_angle\n
 
     The year/month/day and id_buoy are consistently removed from the datasets.
     """
 
     # opening the csv
     ds=pd.read_csv(filename)
-
+    if buoy_in_meter_second==True:
+        ds['u_buoy']/=100
+        ds['v_buoy']/=100
     means={}
     stds={}
     maxes={}
@@ -205,6 +240,53 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
                 targeted=pd.concat([norm,cos,sin],axis=1)
         else:
             print('wdym boolean is not True or False')
+    elif 'u/v_and_angle'==target:
+        #ANGLE
+        epsilon=1e-10
+        
+        dot = ds['u_ERA5']*ds['u_buoy'] + ds['v_ERA5']*ds['v_buoy']
+        cross = ds['u_ERA5']*ds['v_buoy'] - ds['v_ERA5']*ds['u_buoy']
+
+        angles_signed = (np.arctan2(cross, dot))
+
+        if no_static == True:
+            angles_signed = angles_signed.loc[ds['u_buoy']!=0].loc[ds['v_buoy']!=0]
+            ds=ds.loc[ds['u_buoy']!=0].loc[ds['v_buoy']!=0]
+            print('static cases removed for training')
+        else:
+            print('static cases kept for training')
+
+        if dotcross==True:
+            ds['dot']=dot
+            ds['cross']=cross
+            inputlist.append('cross')
+            inputlist.append('dot')
+            print('dot and cross product of the wind kept in the pd.dataframe')
+        print('allright angles')
+
+        #u/v
+        uv=['u_buoy','v_buoy']
+
+        for label in uv:
+            means[label]=ds[label].mean()
+            stds[label]=ds[label].std()
+            ds[label]=(ds[label]-ds[label].mean())/ds[label].std()
+            print(f'{label} has been z-scored normalized')
+
+        
+        # Creating the target
+
+        u=ds['u_buoy'].to_frame(name='u_buoy')
+        v=ds['v_buoy'].to_frame(name='v_buoy')
+        if direct_angles==True:
+            print('Building the target in form [u,v,angles] ')
+            angles=angles_signed.to_frame(name='angle')
+            targeted=pd.concat([u,v,angles], axis=1)
+        else:
+            print('Building the target in form [u,v,cos,sin] ')
+            cos=np.cos(angles_signed).to_frame(name='cos_angle')
+            sin=np.sin(angles_signed).to_frame(name='sin_angle')
+            targeted=pd.concat([u,v,cos,sin],axis=1)
 
     else:
         print('Please specify a valid target ( buoynorm, u/v, static, angle)')
@@ -362,7 +444,8 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
 def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, mean_d2cwind=-1,
                trainingset_loaded=True, training_file='', log1p=True, static_threshold=1e-3, 
                log1pwind=False, shuffle=True, dotcross =False, no_static=True,
-               model_norm_angle=False, direct_angles =False
+               model_norm_angle=False, direct_angles =False,
+               buoy_in_meter_second=False
                ):
     """For easy outputs: datapd,dataset,dataloader,means,stds,maxes,labels \n
     Function returning a test data (pd.dframe), dataset, dataloader (using bs or if bs==0-> bs=len(testset)
@@ -393,7 +476,9 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
         # to get the means and stds
         trainpd=pd.read_csv(training_file)
         # adding the norms
-
+        if buoy_in_meter_second==True:
+            trainpd['u_buoy']/=100
+            trainpd['v_buoy']/=100
         trainpd['windnorm']=np.sqrt(trainpd['u_ERA5']**2+trainpd['v_ERA5']**2)
         trainpd['buoynorm']=np.sqrt(trainpd['u_buoy']**2+trainpd['v_buoy']**2)
 
@@ -431,7 +516,9 @@ def testloader(filename, inputlist, target,bs=0, means={}, stds={}, maxes={}, me
 
     # opening the csv
     ds=pd.read_csv(filename)
-
+    if buoy_in_meter_second==True:
+        ds['u_buoy']/=100
+        ds['v_buoy']/=100
 
     if bs==0:
         bs=len(ds)
@@ -702,3 +789,79 @@ def redim(datapd,means,stds,maxes, log1p=True):
             datapd[label]=np.expm1(datapd[label])
             print('buoynorm has been expm1')
     return datapd
+
+    
+def get_output(datapd,weight_path, model, trainpd,  device='cuda',name=''):
+    """USE NON DIMENSIONAL DATAPD, i.e. what the model trained on"""
+    txt_path=weight_path[:-3]
+    txt_path+='.txt'
+
+    with open(txt_path, 'r') as f:
+        text=f.readlines()
+        # print(text)
+        splits=text[2].split(':')
+        # print(splits)
+        lst=splits[1].strip()
+        lst=lst.strip('[]').strip()
+        lst=lst.split(',')
+        lst=[x.strip()[1:-1] for x in lst]
+    print(lst)
+
+    mlp256= model(len(lst)).to(device)
+
+    mlp256.load_state_dict(torch.load(weight_path, weights_only=True))# loads the weights onto the model
+    mlp256.eval()  # if you're doing inference, not continuing training
+    # INFERENCE
+    inputs=datapd[lst]
+    norm,cos,sin=mlp256(torch.tensor(inputs.values, dtype= torch.float32).to(device))#.to('cpu')# runs the data into the model 
+    
+    # THIS IS TERRIBLE
+    if name =='SUPERNorms_and_Angles_Inputs_SUPERRes_and_D2C_1000E':
+        name='SUPERRes_and_D2C_1000E'
+    if name=='20E':
+        name='Auw+ua_res_d2c_20E'
+    if name=='full_20E':
+        name='Auw+ua_full_20E'
+    if name == 'BasicAuw+ua_20E':
+        name ='Auw+ua_Basic_20E'
+
+    # RECONSTRUCTING UI
+    if name=='Auw+ua_res_d2c_20E' or name == 'Auw+ua_full_20E' or name == 'BasicAuw+ua_20E' or name =='Auw+ua_Basic_20E':
+        '''Linear approx Aua+uw'''
+        pred_a=norm
+        pred_a= ((pred_a.detach()).to('cpu').numpy())
+        ui_pred= pred_a*trainpd['windnorm']+(trainpd['res_uw']**2+trainpd['res_vw']**2)**.5
+        cos= cos.detach().to('cpu').numpy()
+        sin= sin.detach().to('cpu').numpy()
+        angle=np.rad2deg(np.arctan2(sin,cos))
+        norm=np.log1p(ui_pred)
+        norm_dim=ui_pred
+        cos_or_cda=cos
+        sin_or_cdw=sin
+        print('we in', weight_path)
+
+    elif name.split('_')[1]=='thin' and name.split('_')[3]=='small':
+        '''Thin Ice Small Currents'''
+        print('we in', weight_path)
+        cda=norm
+        cdw=cos
+        pred_angle=sin
+
+        pred_angle = pred_angle.to('cpu').detach().numpy()
+        cda=cda.to('cpu').detach().numpy()
+        cdw=cdw.to('cpu').detach().numpy()
+        RHO_A,RHO_W=1.2,1000
+        # # pred norm
+        Na= np.sqrt((RHO_A*cda)/(RHO_W*cdw))
+        ui_pred =Na*trainpd['windnorm']+(trainpd['res_uw']**2+trainpd['res_vw']**2)**.5
+        norm,norm_dim, cos_or_cda, sin_or_cdw, angle, = np.log1p(ui_pred),ui_pred,cda,cdw,pred_angle
+    else:
+        norm= ((norm.detach()).to('cpu').numpy())
+        norm_dim=np.expm1(norm)
+        cos= cos.detach().to('cpu').numpy()
+        sin= sin.detach().to('cpu').numpy()
+
+        angle=np.rad2deg(np.arctan2(sin,cos))
+        cos_or_cda=cos
+        sin_or_cdw=sin
+    return norm,norm_dim, cos_or_cda, sin_or_cdw, angle, name
