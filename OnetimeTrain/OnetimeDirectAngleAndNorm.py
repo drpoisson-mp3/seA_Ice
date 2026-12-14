@@ -16,7 +16,7 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#, 'bath', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','ssh_uw','ssh_vw', 'd2cwind']
 buoy_in_meter_second=False
 log1p_zscore=False
 
@@ -55,7 +55,7 @@ print(list(labels[1].values))
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res'
+input_type='SSH-and-D2C'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'Normal_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'

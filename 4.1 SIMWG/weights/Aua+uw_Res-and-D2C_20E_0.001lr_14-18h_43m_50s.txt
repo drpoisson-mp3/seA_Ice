@@ -1,0 +1,5 @@
+Model: NNforNormsandDirectAngles (on gpu)
+Trained on: ../data/TrainsetD2C.csv
+Weights: Aua+uw_Res-and-D2C_20E_0.001lr_14-18h_43m_50s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'res_uw', 'res_vw', 'd2cwind', 'd2cwind_unbounded']
+Buoy in Meter/second ?: False
