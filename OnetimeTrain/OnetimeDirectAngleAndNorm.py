@@ -16,13 +16,13 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','d2cwind']#'ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
-buoy_in_meter_second=True
+inputlist=['u_ERA5','v_ERA5','ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
+buoy_in_meter_second=False
 target='norm_and_angle'
 model=NNforNormsandDirectAngles
 
 datapd,dataset,dataloader,means,stds,maxes,labels=trainloader(filename, bs, inputlist, target, 
-                log1p=False, log1p_zscore=True,
+                log1p=True, log1p_zscore=False,
                 static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
                 model_norm_angle=True,direct_angles=True,
@@ -51,7 +51,7 @@ print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
 input_type='D2Cwind'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'Normal_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'NTryingsmth_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4.1 SIMWG'
 print(saving_name)
 mlp256=NNforNormsandDirectAngles(len(labels[1])).to(device) # Model
@@ -201,7 +201,7 @@ ax.set_ylim([0,max_plot])
 ax.set_ylabel('Loss, non-dimensional')
 
 ax.set_xlim([-50, n_epoch*per_epoch_len])
-ax.set_xlabel('Epoch')
+ax.set_xlabel('Batch')
 
 plt.savefig(f'..//{month}//outputs//loss_for_{saving_name}.png')
 # plt.show()
