@@ -16,8 +16,8 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas']#,'ssh_uw','ssh_vw']#, 'bath', 'd2cwind']
-buoy_in_meter_second=True
+inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#, 'bath', 'd2cwind']
+buoy_in_meter_second=False
 log1p_zscore=False
 
 target='norm_and_angle'
@@ -55,10 +55,10 @@ print(list(labels[1].values))
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Basic'
+input_type='Res'
 print(input_type, "<- is that what we want?")
 
-saving_name=f'classic_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
+saving_name=f'Normal_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4.1 SIMWG'
 print(saving_name)
 mlp256=NNforNormsandDirectAngles(len(labels[1])).to(device) # Model

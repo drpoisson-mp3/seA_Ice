@@ -19,7 +19,7 @@ from  AIce.models import NNforNormsandDirectAngles
 
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#,'bath', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','ssh_uw','ssh_vw']#,'bath', 'd2cwind']
 buoy_in_meter_second=False
 target='norm_and_angle'
 log1p_zscore=False
@@ -44,14 +44,14 @@ if log1p_zscore==True:
 mean_ua=means['u_ERA5']
 mean_va=means['v_ERA5']
 
-mean_uw=means['res_uw']
-mean_vw=means['res_vw']
+mean_uw=means['ssh_uw']
+mean_vw=means['ssh_vw']
 
 std_ua=stds['u_ERA5']
 std_va=stds['v_ERA5']
 
-std_uw=stds['res_uw']
-std_vw=stds['res_vw']
+std_uw=stds['ssh_uw']
+std_vw=stds['ssh_vw']
 
 # Training loop
 
@@ -71,12 +71,12 @@ print(labels)
 
 # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Resz'
+input_type='SSH'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'Aua+uw_{input_type}_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
 month='4.1 SIMWG'
-
+print(saving_name)
 mlp256=model(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
 

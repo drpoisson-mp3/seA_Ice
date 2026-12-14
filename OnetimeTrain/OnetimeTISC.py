@@ -19,8 +19,9 @@ from  AIce.models import thin_ice_currents_small
 # LOADING THE DATA FOR THE TRAINING
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','res_uw','res_vw']#,'bath', 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','ssh_uw','ssh_vw']#, 'd2cwind']
 buoy_in_meter_second=True
+log1p_zscore=False
 target='u/v_and_angle'
 model=thin_ice_currents_small
 print('Loading ', filename, 'batchsize ', bs , 'target ', target, 'buoy in m/s?', buoy_in_meter_second )
@@ -43,8 +44,8 @@ MEAN_VI=means['v_buoy']
 MEAN_UA=means['u_ERA5']
 MEAN_VA=means['v_ERA5']
 
-MEAN_UW=means['res_uw']
-MEAN_VW=means['res_vw']
+MEAN_UW=means['ssh_uw']
+MEAN_VW=means['ssh_vw']
 # STDS
 STD_UI=stds['u_buoy']
 STD_VI=stds['v_buoy']
@@ -52,8 +53,8 @@ STD_VI=stds['v_buoy']
 STD_UA=stds['u_ERA5']
 STD_VA=stds['v_ERA5']
 
-STD_UW=stds['res_uw']
-STD_VW=stds['res_vw']
+STD_UW=stds['ssh_uw']
+STD_VW=stds['ssh_vw']
 
 #Defining other constants
 RHO_A=1.2 #kg/m^3
@@ -87,7 +88,7 @@ print(labels)
 
 # # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='Res'
+input_type='SSH'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'tisc_{input_type}_{prior_weight}P_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
@@ -292,7 +293,8 @@ with open(f'..//{month}//weights//{saving_name}.txt','w') as f:
     f.write(f'Weights: {saving_name}.pt\n')
     f.write(f'Associated inputs: {list(labels[1].values)}\n')
     f.write(f'Buoy in Meter/second ?: {buoy_in_meter_second}\n')
-
+    if log1p_zscore==True:
+        f.write(f'Log1ped-buoynorm [means, std]: [{MEAN_NORM},{STD_NORM}]\n')
 # Store Losses (serialize)
 with open(f'..//{month}//outputs//loss_{saving_name}.pickle', 'wb') as handle:
     pickle.dump(losses, handle, protocol=pickle.HIGHEST_PROTOCOL)
