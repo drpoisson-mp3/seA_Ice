@@ -1,0 +1,6 @@
+Model: <class 'AIce.models.NNforNormsandDirectAngles'> (on gpu)
+Trained on: ../data/TrainsetD2C.csv
+Weights: Aua_uwRes_20E_0.001lr_14-11h_42m_39s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'res_uw', 'res_vw']
+Buoy in Meter/second ? True
+Log1ped-buoynorm [means, std]: [0.0800411241025773,0.06656927050405488]
