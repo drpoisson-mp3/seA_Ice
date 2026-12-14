@@ -19,7 +19,7 @@ from  AIce.models import thin_ice_currents_small
 # LOADING THE DATA FOR THE TRAINING
 filename='../data/TrainsetD2C.csv'
 bs=256
-inputlist=['u_ERA5','v_ERA5','h_piomas','ssh_uw','ssh_vw']#, 'd2cwind']
+inputlist=['u_ERA5','v_ERA5','h_piomas','ssh_uw','ssh_vw', 'd2cwind']
 buoy_in_meter_second=True
 log1p_zscore=False
 target='u/v_and_angle'
@@ -88,7 +88,7 @@ print(labels)
 
 # # saving name
 print('DID YOU CHECK FOR THE RIGHT INPUT_TYPE')
-input_type='SSH'
+input_type='SSH-and-D2C'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'tisc_{input_type}_{prior_weight}P_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'

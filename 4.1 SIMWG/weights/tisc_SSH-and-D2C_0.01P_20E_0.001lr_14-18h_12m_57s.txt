@@ -1,0 +1,5 @@
+Model: thin_ice_currents_small (on gpu)
+Trained on: ../data/TrainsetD2C.csv
+Weights: tisc_SSH-and-D2C_0.01P_20E_0.001lr_14-18h_12m_57s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'ssh_uw', 'ssh_vw', 'd2cwind', 'd2cwind_unbounded']
+Buoy in Meter/second ?: True
