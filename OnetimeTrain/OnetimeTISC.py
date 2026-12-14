@@ -87,7 +87,7 @@ input_type='Res'
 print(input_type, "<- is that what we want?")
 
 saving_name=f'tisc_{input_type}_{prior_weight}P_{n_epoch}E_{lr}lr_{strftime("%d-%Hh_%Mm_%Ss")}'
-month='4. December'
+month='4.1 SIMWG'
 print('Saving Name: ', saving_name)
 mlp256=thin_ice_currents_small(len(labels[1])).to(device) # Model
 optimizer = optim.Adam(mlp256.parameters(),lr=lr) # optimizers
