@@ -295,7 +295,7 @@ class NNforNormsandDirectAngles(nn.Module):
         x=self.final(x) # (batch, 3)
         norm = x[:,0]   # (batch,)
         angle = x[:,1]    # (batch,)
-        return F.softplus(norm),angle
+        return F.softplus(norm),2*torch.pi*F.sigmoid(angle)-torch.pi
 
 class thin_ice_currents_small(nn.Module):
     """ MLP with Relu, 256->128->64\n

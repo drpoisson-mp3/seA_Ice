@@ -79,7 +79,7 @@ def OneD_analysis_cda_cdw(name,norm_pred_dimensional,norm_true_dimensional,angle
     print('min: ',np.min(ratio), 'avg: ', np.average(ratio), 'max: ', np.max(ratio))
 
 
-def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e-3, 
+def trainloader(filename, bs, inputlist, target, log1p=True, log1p_zscore=False, static_threshold=1e-3, 
                 log1pwind=False, shuffle=True, dotcross=False, no_static=True,
                 model_norm_angle=False, direct_angles=False,
                 buoy_in_meter_second=False
@@ -129,16 +129,23 @@ def trainloader(filename, bs, inputlist, target, log1p=True, static_threshold=1e
             targeted=buoynorm.to_frame(name='buoynorm')
             print('Target is buoynorm normalized by log1p')
         
-        elif log1p==False:
+        elif log1p_zscore==True:
+            # LOG1P
+            buoynorm=np.log1p(buoynorm)
+            #z-score normalization
+            means['buoynorm']=buoynorm.mean()
+            stds['buoynorm']=buoynorm.std()
+            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            print('Target is buoynorm normalized by Log1P then Z-Score')
+            targeted=buoynorm.to_frame(name='buoynorm')
+        
+        else:
             #z-score normalization
             means['buoynorm']=buoynorm.mean()
             stds['buoynorm']=buoynorm.std()
             buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
             print('Target is buoynorm normalized by z-score')
             targeted=buoynorm.to_frame(name='buoynorm')
-        
-        else:
-            print('wdym boolean is not True or False')
         
     #STATICITY
     elif 'static'==target:
