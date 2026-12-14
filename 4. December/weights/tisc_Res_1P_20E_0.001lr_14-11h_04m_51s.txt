@@ -1,0 +1,4 @@
+Model: <class 'AIce.models.thin_ice_currents_small'> (on gpu)
+Weights: tisc_Res_1P_20E_0.001lr_14-11h_04m_51s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'res_uw', 'res_vw']
+Buoy in Meter/second ? True

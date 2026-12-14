@@ -1,0 +1,4 @@
+Model: <class 'AIce.models.NNforNormsandDirectAngles'> (on gpu)
+Weights: Normal_SSH_20E_0.001lr_14-10h_55m_30s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'ssh_uw', 'ssh_vw'] 
+Buoy in Meter/second ? True

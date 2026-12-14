@@ -1,0 +1,4 @@
+Model: <class 'AIce.models.NNforNormsandDirectAngles'> (on gpu)
+Weights: Normal_D2Cwind_20E_0.001lr_14-10h_58m_20s.pt
+Associated inputs: ['u_ERA5', 'v_ERA5', 'h_piomas', 'd2cwind', 'd2cwind_unbounded'] 
+Buoy in Meter/second ? True
