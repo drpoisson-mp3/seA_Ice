@@ -125,27 +125,27 @@ def trainloader(filename, bs, inputlist, target, log1p=True, log1p_zscore=False,
         buoynorm=np.sqrt(ds['u_buoy']**2+ds['v_buoy']**2)
         if log1p==True:
             #log1p Normalization
-            buoynorm=np.log1p(buoynorm)
-            targeted=buoynorm.to_frame(name='buoynorm')
+            buoynormed=np.log1p(buoynorm)
+            targeted=buoynormed.to_frame(name='buoynorm')
             print('Target is buoynorm normalized by log1p')
         
         elif log1p_zscore==True:
             # LOG1P
-            buoynorm=np.log1p(buoynorm)
+            buoynormed=np.log1p(buoynorm)
             #z-score normalization
-            means['buoynorm']=buoynorm.mean()
-            stds['buoynorm']=buoynorm.std()
-            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            means['buoynorm']=buoynormed.mean()
+            stds['buoynorm']=buoynormed.std()
+            buoynormed=(buoynormed-buoynormed.mean())/buoynormed.std()
             print('Target is buoynorm normalized by Log1P then Z-Score')
-            targeted=buoynorm.to_frame(name='buoynorm')
+            targeted=buoynormed.to_frame(name='buoynorm')
         
         else:
             #z-score normalization
-            means['buoynorm']=buoynorm.mean()
-            stds['buoynorm']=buoynorm.std()
-            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            means['buoynorm']=buoynormed.mean()
+            stds['buoynorm']=buoynormed.std()
+            buoynormed=(buoynormed-buoynormed.mean())/buoynormed.std()
             print('Target is buoynorm normalized by z-score')
-            targeted=buoynorm.to_frame(name='buoynorm')
+            targeted=buoynormed.to_frame(name='buoynorm')
         
     #STATICITY
     elif 'static'==target:
@@ -228,11 +228,11 @@ def trainloader(filename, bs, inputlist, target, log1p=True, log1p_zscore=False,
         
         elif log1p_zscore==True:
             # LOG1P
-            buoynorm=np.log1p(buoynorm)
+            buoynormed=np.log1p(buoynorm)
             #z-score normalization
-            means['buoynorm']=buoynorm.mean()
-            stds['buoynorm']=buoynorm.std()
-            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            means['buoynorm']=buoynormed.mean()
+            stds['buoynorm']=buoynormed.std()
+            buoynormed=(buoynormed-buoynormed.mean())/buoynormed.std()
             print('Target is buoynorm normalized by Log1P then Z-Score')
             targeted=buoynorm.to_frame(name='buoynorm')
         
@@ -240,9 +240,9 @@ def trainloader(filename, bs, inputlist, target, log1p=True, log1p_zscore=False,
             #z-score normalization
             means['buoynorm']=buoynorm.mean()
             stds['buoynorm']=buoynorm.std()
-            buoynorm=(buoynorm-buoynorm.mean())/buoynorm.std()
+            buoynormed=(buoynorm-buoynorm.mean())/buoynorm.std()
             print('Target is buoynorm normalized by z-score')
-            targeted=buoynorm.to_frame(name='buoynorm')
+            targeted=buoynormed.to_frame(name='buoynorm')
             
         # Creating the target
         if model_norm_angle==True:
